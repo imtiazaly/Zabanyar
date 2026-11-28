@@ -3,6 +3,7 @@ import AppLayout from "../../../components/layout/AppLayout";
 import Button from "../../../components/ui/Button";
 import Card from "../../../components/ui/Card";
 import Textarea from "../../../components/ui/Textarea";
+import WordCardPanel from "../../word-card/components/WordCardPanel";
 import ReaderText from "./ReaderText";
 
 function ReaderPage() {
@@ -62,19 +63,22 @@ function ReaderPage() {
             <h2 className="mb-4 text-lg font-semibold">Your Reading</h2>
 
             <ReaderText text={readerText} onWordClick={handleWordClick} />
-
-            {selectedWord && (
-              <div className="mt-6 border-t border-border pt-4">
-                <p className="text-sm text-muted">Selected word</p>
-                <p className="text-xl font-semibold text-brand-600">
-                  {selectedWord}
-                </p>
-
-                <p className="mt-3 text-sm font-medium">Sentence context</p>
-                <p className="mt-1 text-sm leading-7">{selectedSentence}</p>
-              </div>
-            )}
           </Card>
+        )}
+
+        {selectedWord && (
+          <div className="mt-6">
+            <WordCardPanel
+              data={{
+                word: selectedWord,
+                partOfSpeech: "",
+                urduMeaning: "AI integration pending",
+                simpleEnglishMeaning: "AI integration pending",
+                contextualMeaning: selectedSentence,
+                exampleSentence: selectedSentence,
+              }}
+            />
+          </div>
         )}
       </main>
     </AppLayout>
