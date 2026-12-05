@@ -8,14 +8,11 @@ interface WordCardPanelProps {
   data: WordCard;
 }
 
-type PlaybackState = "idle" | "loading" | "playing" | "speaking";
-
 function WordCardPanel({ data }: WordCardPanelProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
-  const fallbackStartedRef = useRef(false);
 
   const [audioFailed, setAudioFailed] = useState(false);
-  const [playbackState, setPlaybackState] = useState<PlaybackState>("idle");
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const {
     data: pronunciation,
@@ -29,35 +26,20 @@ function WordCardPanel({ data }: WordCardPanelProps) {
   });
 
   useEffect(() => {
-    const audio = audioRef.current;
+    setAudioFailed(false);
+    setIsSpeaking(false);
 
-    audio?.pause();
-
-    if (audio) {
-      audio.currentTime = 0;
-    }
-
+    audioRef.current?.pause();
     window.speechSynthesis?.cancel();
 
-    setAudioFailed(false);
-    setPlaybackState("idle");
-    fallbackStartedRef.current = false;
-
     return () => {
-      audio?.pause();
+      audioRef.current?.pause();
       window.speechSynthesis?.cancel();
     };
   }, [data.word]);
 
-  function playFallback() {
-    if (fallbackStartedRef.current) {
-      return;
-    }
-
-    fallbackStartedRef.current = true;
-
+  function handlePlayFallback() {
     if (!("speechSynthesis" in window)) {
-      setPlaybackState("idle");
       return;
     }
 
@@ -67,67 +49,16 @@ function WordCardPanel({ data }: WordCardPanelProps) {
     utterance.lang = "en-US";
     utterance.rate = 0.85;
 
-    utterance.onstart = () => {
-      setPlaybackState("speaking");
-    };
-
-    utterance.onend = () => {
-      setPlaybackState("idle");
-      fallbackStartedRef.current = false;
-    };
-
-    utterance.onerror = () => {
-      setPlaybackState("idle");
-      fallbackStartedRef.current = false;
-    };
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
 
     window.speechSynthesis.speak(utterance);
   }
 
-  async function handlePlay() {
-    if (playbackState !== "idle") {
-      return;
-    }
-
-    fallbackStartedRef.current = false;
-
-    const audio = audioRef.current;
-
-    if (!pronunciation?.audioUrl || audioFailed || !audio) {
-      playFallback();
-      return;
-    }
-
-    setPlaybackState("loading");
-
-    try {
-      audio.currentTime = 0;
-      await audio.play();
-      setPlaybackState("playing");
-    } catch {
-      setAudioFailed(true);
-      setPlaybackState("idle");
-      playFallback();
-    }
-  }
-
   function handleAudioError() {
     setAudioFailed(true);
-
-    if (playbackState === "loading" || playbackState === "playing") {
-      setPlaybackState("idle");
-      playFallback();
-    }
   }
-
-  function handleAudioEnded() {
-    setPlaybackState("idle");
-  }
-
-  const isBusy =
-    playbackState === "loading" ||
-    playbackState === "playing" ||
-    playbackState === "speaking";
 
   return (
     <Card>
@@ -135,7 +66,7 @@ function WordCardPanel({ data }: WordCardPanelProps) {
         <h2 className="text-2xl font-bold">{data.word}</h2>
         <span className="text-sm text-muted">{data.partOfSpeech}</span>
 
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-3">
           <h3 className="text-sm font-semibold">Pronunciation</h3>
 
           {isLoading && (
@@ -155,28 +86,38 @@ function WordCardPanel({ data }: WordCardPanelProps) {
           )}
 
           {pronunciation?.audioUrl && (
-            <audio
-              ref={audioRef}
-              src={pronunciation.audioUrl}
-              preload="none"
-              onError={handleAudioError}
-              onEnded={handleAudioEnded}
-              className="hidden"
-            />
+            <div className="space-y-2">
+              <audio
+                ref={audioRef}
+                controls
+                preload="none"
+                src={pronunciation.audioUrl}
+                onError={handleAudioError}
+                onPlay={() => setAudioFailed(false)}
+                className="w-full"
+              >
+                Your browser does not support audio playback.
+              </audio>
+
+              {audioFailed && (
+                <p className="text-sm text-muted">
+                  Dictionary audio could not be loaded. Try browser
+                  pronunciation.
+                </p>
+              )}
+            </div>
           )}
 
-          <button
-            type="button"
-            onClick={handlePlay}
-            disabled={isBusy}
-            aria-label={`Play pronunciation of ${data.word}`}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {playbackState === "loading" && "Loading audio..."}
-            {playbackState === "playing" && "Playing audio..."}
-            {playbackState === "speaking" && "Speaking..."}
-            {playbackState === "idle" && "▶ Play Pronunciation"}
-          </button>
+          {(!pronunciation?.audioUrl || audioFailed || isError) && (
+            <button
+              type="button"
+              onClick={handlePlayFallback}
+              disabled={isSpeaking}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSpeaking ? "Playing..." : "▶ Play Pronunciation"}
+            </button>
+          )}
         </div>
       </div>
 
