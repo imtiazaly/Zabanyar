@@ -42,6 +42,8 @@ export async function getWordPronunciation(
 
   const audioUrl = phonetics.find((item) => item.audio?.trim())?.audio ?? null;
 
+  console.log("Pronunciation audio URL:", audioUrl);
+
   return {
     ipa,
     audioUrl: audioUrl

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Card from "../../../components/ui/Card";
 import { getWordPronunciation } from "../../../lib/audio/dictionary-api";
@@ -8,6 +9,9 @@ interface WordCardPanelProps {
 }
 
 function WordCardPanel({ data }: WordCardPanelProps) {
+  const [audioFailed, setAudioFailed] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
   const {
     data: pronunciation,
     isLoading,
@@ -18,6 +22,33 @@ function WordCardPanel({ data }: WordCardPanelProps) {
     staleTime: 24 * 60 * 60 * 1000,
     retry: 1,
   });
+
+  useEffect(() => {
+    setAudioFailed(false);
+    setIsSpeaking(false);
+
+    return () => {
+      window.speechSynthesis?.cancel();
+    };
+  }, [data.word]);
+
+  function handlePlayFallback() {
+    if (!("speechSynthesis" in window)) {
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(data.word);
+    utterance.lang = "en-US";
+    utterance.rate = 0.85;
+
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    window.speechSynthesis.speak(utterance);
+  }
 
   return (
     <Card>
@@ -34,27 +65,37 @@ function WordCardPanel({ data }: WordCardPanelProps) {
 
           {isError && (
             <p className="text-sm text-muted">
-              Pronunciation is currently unavailable.
+              Dictionary pronunciation is unavailable.
             </p>
           )}
 
           {pronunciation && (
-            <>
-              <p className="text-sm">
-                IPA: {pronunciation.ipa ?? "Not available"}
-              </p>
+            <p className="text-sm">
+              IPA: {pronunciation.ipa ?? "Not available"}
+            </p>
+          )}
 
-              {pronunciation.audioUrl && (
-                <audio
-                  controls
-                  preload="none"
-                  src={pronunciation.audioUrl}
-                  className="w-full"
-                >
-                  Your browser does not support audio playback.
-                </audio>
-              )}
-            </>
+          {pronunciation?.audioUrl && !audioFailed && (
+            <audio
+              controls
+              preload="none"
+              src={pronunciation.audioUrl}
+              onError={() => setAudioFailed(true)}
+              className="w-full"
+            >
+              Your browser does not support audio playback.
+            </audio>
+          )}
+
+          {(!pronunciation?.audioUrl || audioFailed || isError) && (
+            <button
+              type="button"
+              onClick={handlePlayFallback}
+              disabled={isSpeaking}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSpeaking ? "Playing..." : "Play Pronunciation"}
+            </button>
           )}
         </div>
       </div>
