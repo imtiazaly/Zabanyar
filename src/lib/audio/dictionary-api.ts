@@ -36,11 +36,18 @@ export async function getWordPronunciation(
   }
 
   const entries: DictionaryEntry[] = await response.json();
-
   const phonetics = entries.flatMap((entry) => entry.phonetics ?? []);
 
   const ipa = phonetics.find((item) => item.text?.trim())?.text ?? null;
+
   const audioUrl = phonetics.find((item) => item.audio?.trim())?.audio ?? null;
 
-  return { ipa, audioUrl };
+  return {
+    ipa,
+    audioUrl: audioUrl
+      ? audioUrl.startsWith("//")
+        ? `https:${audioUrl}`
+        : audioUrl
+      : null,
+  };
 }
