@@ -11,7 +11,28 @@ interface DictionaryPhonetic {
 }
 
 interface DictionaryEntry {
+  phonetic?: string;
   phonetics?: DictionaryPhonetic[];
+}
+
+function normalizeAudioUrl(audio?: string): string | null {
+  const value = audio?.trim();
+
+  if (!value) {
+    return null;
+  }
+
+  try {
+    const url = new URL(value, "https://api.dictionaryapi.dev");
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return null;
+    }
+
+    return url.href;
+  } catch {
+    return null;
+  }
 }
 
 export async function getWordPronunciation(
@@ -36,20 +57,21 @@ export async function getWordPronunciation(
   }
 
   const entries: DictionaryEntry[] = await response.json();
+
   const phonetics = entries.flatMap((entry) => entry.phonetics ?? []);
 
-  const ipa = phonetics.find((item) => item.text?.trim())?.text ?? null;
+  const ipa =
+    phonetics.find((item) => item.text?.trim())?.text?.trim() ??
+    entries.find((entry) => entry.phonetic?.trim())?.phonetic?.trim() ??
+    null;
 
-  const audioUrl = phonetics.find((item) => item.audio?.trim())?.audio ?? null;
-
-  console.log("Pronunciation audio URL:", audioUrl);
+  const audioUrl =
+    phonetics
+      .map((item) => normalizeAudioUrl(item.audio))
+      .find((url): url is string => url !== null) ?? null;
 
   return {
     ipa,
-    audioUrl: audioUrl
-      ? audioUrl.startsWith("//")
-        ? `https:${audioUrl}`
-        : audioUrl
-      : null,
+    audioUrl,
   };
 }
