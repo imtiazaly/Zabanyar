@@ -33,23 +33,16 @@ function WordCardPanel({ data }: WordCardPanelProps) {
   });
 
   useEffect(() => {
-    setAudioFailed(false);
-    setIsSpeaking(false);
-
-    audioRef.current?.pause();
-    window.speechSynthesis?.cancel();
+    const audio = audioRef.current;
 
     return () => {
-      audioRef.current?.pause();
+      audio?.pause();
       window.speechSynthesis?.cancel();
     };
-  }, [data.word]);
+  }, []);
 
   useEffect(() => {
     let isActive = true;
-
-    setIsSaved(false);
-    setSaveError("");
 
     async function checkSavedStatus() {
       try {

@@ -69,6 +69,7 @@ function ReaderPage() {
         {selectedWord && (
           <div className="mt-6">
             <WordCardPanel
+              key={selectedWord.toLowerCase()}
               data={{
                 word: selectedWord,
                 partOfSpeech: "",
