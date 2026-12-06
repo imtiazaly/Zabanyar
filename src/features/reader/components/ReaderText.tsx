@@ -3,7 +3,7 @@ interface ReaderTextProps {
   onWordClick: (word: string, sentence: string) => void;
 }
 
-const wordPattern = /^[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*$/u;
+const wordPattern = /^[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*$/u;
 
 function getSentenceAt(text: string, position: number): string {
   const sentences = text.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [];
@@ -24,16 +24,23 @@ function getSentenceAt(text: string, position: number): string {
 }
 
 function ReaderText({ text, onWordClick }: ReaderTextProps) {
-  const parts = text.split(/([\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*)/gu);
+  const parts = text.split(/([\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*)/gu);
 
-  let currentPosition = 0;
+  const positionedParts = parts.reduce<{ part: string; position: number }[]>(
+    (result, part) => {
+      const previous = result[result.length - 1];
+      const position = previous ? previous.position + previous.part.length : 0;
+
+      result.push({ part, position });
+
+      return result;
+    },
+    [],
+  );
 
   return (
     <p className="whitespace-pre-wrap text-base leading-9">
-      {parts.map((part, index) => {
-        const position = currentPosition;
-        currentPosition += part.length;
-
+      {positionedParts.map(({ part, position }, index) => {
         if (wordPattern.test(part)) {
           return (
             <button
