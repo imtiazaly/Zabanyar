@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Card from "../../../components/ui/Card";
 import { getWordPronunciation } from "../../../lib/audio/dictionary-api";
+import {
+  isVocabularySaved,
+  saveVocabulary,
+} from "../../vocabulary/services/vocabulary-service";
 import type { WordCard } from "../types/word-card";
 
 interface WordCardPanelProps {
@@ -13,6 +17,9 @@ function WordCardPanel({ data }: WordCardPanelProps) {
 
   const [audioFailed, setAudioFailed] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const {
     data: pronunciation,
@@ -37,6 +44,51 @@ function WordCardPanel({ data }: WordCardPanelProps) {
       window.speechSynthesis?.cancel();
     };
   }, [data.word]);
+
+  useEffect(() => {
+    let isActive = true;
+
+    setIsSaved(false);
+    setSaveError("");
+
+    async function checkSavedStatus() {
+      try {
+        const saved = await isVocabularySaved(data.word);
+
+        if (isActive) {
+          setIsSaved(saved);
+        }
+      } catch {
+        if (isActive) {
+          setSaveError("Could not check saved status.");
+        }
+      }
+    }
+
+    void checkSavedStatus();
+
+    return () => {
+      isActive = false;
+    };
+  }, [data.word]);
+
+  async function handleSaveWord() {
+    if (isSaved || isSaving) {
+      return;
+    }
+
+    setIsSaving(true);
+    setSaveError("");
+
+    try {
+      await saveVocabulary(data);
+      setIsSaved(true);
+    } catch {
+      setSaveError("Could not save this word. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   function handlePlayFallback() {
     if (!("speechSynthesis" in window)) {
@@ -63,8 +115,27 @@ function WordCardPanel({ data }: WordCardPanelProps) {
   return (
     <Card>
       <div className="mb-5">
-        <h2 className="text-2xl font-bold">{data.word}</h2>
-        <span className="text-sm text-muted">{data.partOfSpeech}</span>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold">{data.word}</h2>
+            <span className="text-sm text-muted">{data.partOfSpeech}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSaveWord}
+            disabled={isSaved || isSaving}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSaved ? "✓ Saved" : isSaving ? "Saving..." : "Save Word"}
+          </button>
+        </div>
+
+        {saveError && (
+          <p role="alert" className="mt-2 text-sm text-red-600">
+            {saveError}
+          </p>
+        )}
 
         <div className="mt-3 space-y-3">
           <h3 className="text-sm font-semibold">Pronunciation</h3>
