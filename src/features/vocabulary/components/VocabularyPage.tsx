@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AppLayout from "../../../components/layout/AppLayout";
 import Button from "../../../components/ui/Button";
 import Card from "../../../components/ui/Card";
@@ -10,6 +10,7 @@ import type { Vocabulary } from "../types/vocabulary";
 
 function VocabularyPage() {
   const [words, setWords] = useState<Vocabulary[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -42,6 +43,25 @@ function VocabularyPage() {
     };
   }, []);
 
+  const filteredWords = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    if (!query) {
+      return words;
+    }
+
+    return words.filter((word) =>
+      [
+        word.word,
+        word.partOfSpeech,
+        word.urduMeaning,
+        word.simpleEnglishMeaning,
+        word.contextualMeaning,
+        word.exampleSentence,
+      ].some((value) => value.toLowerCase().includes(query)),
+    );
+  }, [words, searchQuery]);
+
   async function handleDelete(id: number) {
     setDeletingId(id);
 
@@ -65,9 +85,28 @@ function VocabularyPage() {
           </p>
         </header>
 
-        <div className="mb-6 text-sm text-muted">
+        <div className="mb-4 text-sm text-muted">
           {words.length} {words.length === 1 ? "word" : "words"} saved
         </div>
+
+        {!isLoading && words.length > 0 && (
+          <div className="mb-6">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search words, meanings, or sentences..."
+              aria-label="Search saved vocabulary"
+              className="w-full rounded-lg border border-border bg-surface px-4 py-3 text-sm outline-none transition focus:border-primary"
+            />
+            {searchQuery.trim() && (
+              <p className="mt-2 text-xs text-muted">
+                {filteredWords.length}{" "}
+                {filteredWords.length === 1 ? "result" : "results"} found
+              </p>
+            )}
+          </div>
+        )}
 
         {isLoading && (
           <Card>
@@ -90,8 +129,20 @@ function VocabularyPage() {
           </Card>
         )}
 
+        {!isLoading &&
+          !loadError &&
+          words.length > 0 &&
+          filteredWords.length === 0 && (
+            <Card>
+              <h2 className="text-lg font-semibold">No matching words</h2>
+              <p className="mt-2 text-sm text-muted">
+                Try searching with another word or meaning.
+              </p>
+            </Card>
+          )}
+
         <div className="space-y-4">
-          {words.map((word) => (
+          {filteredWords.map((word) => (
             <Card key={word.id}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
