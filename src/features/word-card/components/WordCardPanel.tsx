@@ -7,6 +7,7 @@ import {
   saveVocabulary,
 } from "../../vocabulary/services/vocabulary-service";
 import type { WordCard } from "../types/word-card";
+import Button from "../../../components/ui/Button";
 
 interface WordCardPanelProps {
   data: WordCard;
@@ -114,14 +115,14 @@ function WordCardPanel({ data }: WordCardPanelProps) {
             <span className="text-sm text-muted">{data.partOfSpeech}</span>
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={handleSaveWord}
             disabled={isSaved || isSaving}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSaved ? "✓ Saved" : isSaving ? "Saving..." : "Save Word"}
-          </button>
+          </Button>
         </div>
 
         {saveError && (
