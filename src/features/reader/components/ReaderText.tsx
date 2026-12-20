@@ -7,18 +7,15 @@ interface ReaderTextProps {
 const wordPattern = /^[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*$/u;
 
 function getSentenceAt(text: string, position: number): string {
-  const sentences = text.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [];
+  const matches = text.matchAll(/[^\n.!?]+(?:[.!?]+|$)/g);
 
-  let currentPosition = 0;
+  for (const match of matches) {
+    const startPosition = match.index ?? 0;
+    const endPosition = startPosition + match[0].length;
 
-  for (const sentence of sentences) {
-    const endPosition = currentPosition + sentence.length;
-
-    if (position >= currentPosition && position < endPosition) {
-      return sentence.trim();
+    if (position >= startPosition && position < endPosition) {
+      return match[0].trim();
     }
-
-    currentPosition = endPosition;
   }
 
   return text.trim();
