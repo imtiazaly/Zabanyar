@@ -1,6 +1,7 @@
 interface ReaderTextProps {
   text: string;
-  onWordClick: (word: string, sentence: string) => void;
+  selectedPosition: number | null;
+  onWordClick: (word: string, sentence: string, position: number) => void;
 }
 
 const wordPattern = /^[\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*$/u;
@@ -23,7 +24,7 @@ function getSentenceAt(text: string, position: number): string {
   return text.trim();
 }
 
-function ReaderText({ text, onWordClick }: ReaderTextProps) {
+function ReaderText({ text, selectedPosition, onWordClick }: ReaderTextProps) {
   const parts = text.split(/([\p{L}\p{M}]+(?:['’-][\p{L}\p{M}]+)*)/gu);
 
   const positionedParts = parts.reduce<{ part: string; position: number }[]>(
@@ -42,12 +43,19 @@ function ReaderText({ text, onWordClick }: ReaderTextProps) {
     <p className="whitespace-pre-wrap text-base leading-9">
       {positionedParts.map(({ part, position }, index) => {
         if (wordPattern.test(part)) {
+          const isSelected = position === selectedPosition;
+
           return (
             <button
               key={index}
               type="button"
-              onClick={() => onWordClick(part, getSentenceAt(text, position))}
-              className="rounded-sm text-inherit transition-colors hover:bg-brand-100 hover:text-brand-700 focus-visible:bg-brand-100"
+              aria-pressed={isSelected}
+              onClick={() =>
+                onWordClick(part, getSentenceAt(text, position), position)
+              }
+              className={`rounded-sm text-inherit transition-colors hover:bg-brand-100 hover:text-brand-700 focus-visible:bg-brand-100 ${
+                isSelected ? "bg-brand-100 font-medium text-brand-700" : ""
+              }`}
             >
               {part}
             </button>
