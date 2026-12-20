@@ -112,7 +112,9 @@ function WordCardPanel({ data }: WordCardPanelProps) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-2xl font-bold">{data.word}</h2>
-            <span className="text-sm text-muted">{data.partOfSpeech}</span>
+            {data.partOfSpeech && (
+              <span className="text-sm text-muted">{data.partOfSpeech}</span>
+            )}
           </div>
 
           <Button
@@ -174,14 +176,15 @@ function WordCardPanel({ data }: WordCardPanelProps) {
           )}
 
           {(!pronunciation?.audioUrl || audioFailed || isError) && (
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="sm"
               onClick={handlePlayFallback}
               disabled={isSpeaking}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSpeaking ? "Playing..." : "▶ Play Pronunciation"}
-            </button>
+            </Button>
           )}
         </div>
       </div>
