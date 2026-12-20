@@ -8,9 +8,13 @@ import {
 } from "../services/vocabulary-service";
 import type { Vocabulary } from "../types/vocabulary";
 
+type SortOption = "newest" | "oldest" | "a-z" | "z-a";
+
 function VocabularyPage() {
   const [words, setWords] = useState<Vocabulary[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
+  const [selectedPos, setSelectedPos] = useState("all");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -43,24 +47,54 @@ function VocabularyPage() {
     };
   }, []);
 
+  const availablePartsOfSpeech = useMemo(() => {
+    const unique = new Set(
+      words
+        .map((item) => item.partOfSpeech.trim())
+        .filter((pos) => pos.length > 0),
+    );
+
+    return Array.from(unique).sort((a, b) => a.localeCompare(b));
+  }, [words]);
+
   const filteredWords = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    if (!query) {
-      return words;
-    }
+    const filtered = words.filter((word) => {
+      const matchesPos =
+        selectedPos === "all" ||
+        word.partOfSpeech.trim().toLowerCase() === selectedPos.toLowerCase();
 
-    return words.filter((word) =>
-      [
+      if (!matchesPos) {
+        return false;
+      }
+
+      if (!query) {
+        return true;
+      }
+
+      return [
         word.word,
         word.partOfSpeech,
         word.urduMeaning,
         word.simpleEnglishMeaning,
         word.contextualMeaning,
         word.exampleSentence,
-      ].some((value) => value.toLowerCase().includes(query)),
-    );
-  }, [words, searchQuery]);
+      ].some((value) => value.toLowerCase().includes(query));
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "a-z") {
+        return a.word.localeCompare(b.word);
+      }
+      if (sortBy === "z-a") {
+        return b.word.localeCompare(a.word);
+      }
+      const timeA = new Date(a.savedAt).getTime();
+      const timeB = new Date(b.savedAt).getTime();
+      return sortBy === "oldest" ? timeA - timeB : timeB - timeA;
+    });
+  }, [words, searchQuery, selectedPos, sortBy]);
 
   async function handleDelete(id: number) {
     setDeletingId(id);
@@ -90,20 +124,65 @@ function VocabularyPage() {
         </div>
 
         {!isLoading && words.length > 0 && (
-          <div className="mb-6">
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search words, meanings, or sentences..."
-              aria-label="Search saved vocabulary"
-              className="w-full rounded-lg border border-border bg-surface px-4 py-3 text-sm outline-none transition focus:border-primary"
-            />
-            {searchQuery.trim() && (
-              <p className="mt-2 text-xs text-muted">
-                {filteredWords.length}{" "}
-                {filteredWords.length === 1 ? "result" : "results"} found
-              </p>
+          <div className="mb-6 space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search words, meanings, or sentences..."
+                aria-label="Search saved vocabulary"
+                className="w-full flex-1 rounded-lg border border-border bg-surface px-4 py-3 text-sm outline-none transition focus:border-primary"
+              />
+
+              {availablePartsOfSpeech.length > 0 && (
+                <select
+                  value={selectedPos}
+                  onChange={(event) => setSelectedPos(event.target.value)}
+                  aria-label="Filter by part of speech"
+                  className="rounded-lg border border-border bg-surface px-3 py-3 text-sm outline-none transition focus:border-primary"
+                >
+                  <option value="all">All parts of speech</option>
+                  {availablePartsOfSpeech.map((pos) => (
+                    <option key={pos} value={pos}>
+                      {pos}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <select
+                value={sortBy}
+                onChange={(event) =>
+                  setSortBy(event.target.value as SortOption)
+                }
+                aria-label="Sort saved vocabulary"
+                className="rounded-lg border border-border bg-surface px-3 py-3 text-sm outline-none transition focus:border-primary"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="a-z">Word (A–Z)</option>
+                <option value="z-a">Word (Z–A)</option>
+              </select>
+            </div>
+
+            {(searchQuery.trim() || selectedPos !== "all") && (
+              <div className="flex items-center justify-between text-xs text-muted">
+                <span>
+                  {filteredWords.length}{" "}
+                  {filteredWords.length === 1 ? "result" : "results"} found
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedPos("all");
+                  }}
+                  className="underline hover:text-foreground"
+                >
+                  Clear filters
+                </button>
+              </div>
             )}
           </div>
         )}
