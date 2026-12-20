@@ -11,16 +11,19 @@ function ReaderPage() {
   const [readerText, setReaderText] = useState("");
   const [selectedWord, setSelectedWord] = useState("");
   const [selectedSentence, setSelectedSentence] = useState("");
+  const [selectedPosition, setSelectedPosition] = useState<number | null>(null);
 
   function handleStartReading() {
     setReaderText(text.trim());
     setSelectedWord("");
     setSelectedSentence("");
+    setSelectedPosition(null);
   }
 
-  function handleWordClick(word: string, sentence: string) {
+  function handleWordClick(word: string, sentence: string, position: number) {
     setSelectedWord(word);
     setSelectedSentence(sentence);
+    setSelectedPosition(position);
   }
 
   return (
@@ -62,7 +65,11 @@ function ReaderPage() {
           <Card className="mt-6">
             <h2 className="mb-4 text-lg font-semibold">Your Reading</h2>
 
-            <ReaderText text={readerText} onWordClick={handleWordClick} />
+            <ReaderText
+              text={readerText}
+              selectedPosition={selectedPosition}
+              onWordClick={handleWordClick}
+            />
           </Card>
         )}
 
