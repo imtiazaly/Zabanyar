@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AppLayout from "../../../components/layout/AppLayout";
 import Button from "../../../components/ui/Button";
 import Card from "../../../components/ui/Card";
@@ -12,6 +12,16 @@ function ReaderPage() {
   const [selectedWord, setSelectedWord] = useState("");
   const [selectedSentence, setSelectedSentence] = useState("");
   const [selectedPosition, setSelectedPosition] = useState<number | null>(null);
+  const wordCardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (selectedWord && wordCardRef.current) {
+      wordCardRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, [selectedWord, selectedPosition]);
 
   function handleStartReading() {
     setReaderText(text.trim());
@@ -74,7 +84,7 @@ function ReaderPage() {
         )}
 
         {selectedWord && (
-          <div className="mt-6">
+          <div ref={wordCardRef} className="mt-6">
             <WordCardPanel
               key={selectedWord.toLowerCase()}
               data={{
